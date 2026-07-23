@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>上海参访实践记录 — 个性化动态网页地图</title>
+
+<link rel="stylesheet" href="css/style.css?v=3">
+
+<style>
+
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  #page-header { flex-shrink: 0; }
+
+  #page-footer { flex-shrink: 0; }
+
+  .app-layout { display: flex; flex: 1; min-height: 0; }
+
+  .map-panel { flex: 1; min-width: 0; position: relative; height: 100%; }
+
+  #map-container { width: 100%; height: 100%; }
+
+  .info-panel { width: 360px; flex-shrink: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; background: #FAF8F3; border-left: 1px solid #E5E0D8; padding: 18px 14px 30px 14px; box-sizing: border-box; }
+
+  .info-panel h3 { font-family: "Noto Serif SC", serif; font-size: 1rem; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 1px solid #E5E0D8; }
+
+  .chart-section { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  .chart-section:last-child { margin-bottom: 0; }
+
+  .chart-section h4 { font-size: 0.78rem; color: #5C6B7A; margin: 0 0 6px 0; flex-shrink: 0; }
+
+  .chart-box { width: 100%; flex: 1; min-height: 80px; background: #fff; border: 1px solid #E5E0D8; border-radius: 2px; overflow: hidden; }
+
+  @media (max-width: 900px) { .app-layout { flex-direction: column; } .map-panel { height: 40vh; } .info-panel { width: 100%; border-left: none; border-top: 1px solid #E5E0D8; padding: 14px 12px 20px; } .chart-box { min-height: 120px; } .chart-section h4 { font-size: 0.72rem; } } @media (max-width: 480px) { #page-header { padding: 12px 16px; } #page-header h1 { font-size: 1rem; } #page-header .subtitle { font-size: 0.6rem; } .map-panel { height: 35vh; } .info-panel { padding: 10px 8px 16px; } .info-panel h3 { font-size: 0.85rem; } #chart-category { min-height: 90px; } #chart-timeline { min-height: 140px; } }
+
+</style>
+
+<!-- 高德地图 JS API 2.0 -->
+
+<script src="https://webapi.amap.com/maps?v=2.0&key=498634cc4ca86fc8bef9aaee3bf7f3f7&callback=onAmapReady"></script>
+
+<script>
+
+  function onAmapReady(){var _t=function(){var _d=document.getElementById("map-container");if(_d&&_d.offsetHeight>0){initMap()}else{setTimeout(_t,100)}};_t()}
+
+
+
+  function initMap() {
+
+    var container = document.getElementById('map-container');
+
+    if (!container) return;
+
+
+
+    var map = new AMap.Map('map-container', {
+
+      zoom: 10, center: [121.47, 31.22],
+
+      layers: [new AMap.TileLayer()],
+
+      zoomEnable: true, dragEnable: true, scrollWheel: true, doubleClickZoom: true
+
+    });
+
+    try { map.addControl(new AMap.Scale()); } catch(e) {}
+
+    try { map.addControl(new AMap.ToolBar({ position: 'RT' })); } catch(e) {}
+
+
+
+    window.__map = map;
+
+    window.__markerRefs = [];
+
+
+
+    var iw = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30) });
+
+    // 缩放/拖拽前关闭 InfoWindow，防止卡片偏移出屏
+
+    map.on('zoomstart', function() { iw.close(); });
+
+    map.on('dragstart', function() { iw.close(); });
+
+
+
+    var CAT_COLORS = {
+
+      '红色印记': '#BE1E2D', '创新前沿': '#1E5FBB',
+
+      '博物览胜': '#B8860B', '城市地标': '#0F766E'
+
+    };
+
+
+
+    var markerRefs = window.__markerRefs; // { marker, el }
+
+
+
+    fetch('data/sites.json')
+
+      .then(function(res) { return res.json(); })
+
+      .then(function(sites) {
+
+
+
+        // ── 创建 8 个定位点标记 ──
+
+        sites.forEach(function(s, i) {
+
+          var color = CAT_COLORS[s.category] || '#999';
+
+          var el = document.createElement('div');
+
+          el.style.cssText =
+
+            'width:24px;height:34px;position:relative;' +
+
+            'cursor:pointer;transform-origin:center bottom;';
+
+          el.innerHTML =
+
+            '<div style="width:100%;height:28px;' +
+
+            'background:' + color + ';border-radius:50%;' +
+
+            'border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);' +
+
+            'display:flex;align-items:center;justify-content:center;' +
+
+            'font-size:10px;font-weight:700;color:#fff;box-sizing:border-box;">' +
+
+            String(i + 1) +
+
+            '</div>' +
+
+            '<div style="margin:-1px auto 0;' +
+
+            'width:0;height:0;border-left:6px solid transparent;' +
+
+            'border-right:6px solid transparent;border-top:7px solid ' + color + ';">' +
+
+            '</div>';
+
+
+
+          var marker = new AMap.Marker({
+
+            position: [s.lng, s.lat],
+
+            content: el,
+
+            offset: new AMap.Pixel(-12, -34),
+
+            zIndex: 100
+
+          });
+
+
+
+          marker.on('click', (function(site) {
+
+            return function() {
+
+              iw.setContent(buildInfoContent(site));
+
+              iw.open(map, [site.lng, site.lat]);
+
+            };
+
+          })(s));
+
+
+
+          marker.setMap(map);
+
+          markerRefs.push({ marker: marker, el: el });
+
+        });
+
+
+
+        // ── 自适应视野（setBounds 触发 zoomend → updateMarkerSizes）───
+
+        fitMap();
+
+
+
+        // ── 根据 zoom 动态调整标记大小 ──
+
+        updateMarkerSizes();
+
+        map.on('zoomend', updateMarkerSizes);
+
+
+
+        function updateMarkerSizes() {
+
+          var zoom = map.getZoom();
+
+          // 非线性缩放比例：zoom≤8→0, zoom=9→0.3, zoom=10→0.5, zoom=11→0.75, zoom≥12→封顶1.2
+
+          var d = zoom - 9;
+
+          var scale = zoom < 9 ? 0 : Math.min(1.2, 0.2 + d * 0.15 + d * d * 0.04);
+
+
+
+          markerRefs.forEach(function(ref) {
+
+            ref.el.style.transform = scale > 0 ? 'scale(' + scale + ')' : 'none';
+
+            ref.el.style.display = scale > 0 ? '' : 'none';
+
+          });
+
+        }
+
+
+
+        function fitMap() {
+
+          var ml = 999, Ml = -999, ma = 99, Ma = -99;
+
+          sites.forEach(function(s) {
+
+            if (s.lng < ml) ml = s.lng; if (s.lng > Ml) Ml = s.lng;
+
+            if (s.lat < ma) ma = s.lat; if (s.lat > Ma) Ma = s.lat;
+
+          });
+
+          var lp = (Ml - ml) * 0.12 || 0.3, ap = (Ma - ma) * 0.12 || 0.3;
+
+          map.setBounds(new AMap.Bounds([ml - lp, ma - ap], [Ml + lp, Ma + ap]));
+
+        }
+
+      })
+
+      .catch(function(e) { console.error('加载参访点数据失败:', e); });
+
+
+
+    // ── InfoWindow 模板 ──
+
+            window.showPhoto = function(src) {
+
+      var overlay = document.createElement('div');
+
+      overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+
+      overlay.onclick = function() { document.body.removeChild(overlay); };
+
+      var img = document.createElement('img');
+
+      img.src = src;
+
+      img.style.cssText = 'max-width:90vw;max-height:90vh;object-fit:contain;border-radius:4px;box-shadow:0 4px 30px rgba(0,0,0,0.5);';
+
+      overlay.appendChild(img);
+
+      document.body.appendChild(overlay);
+
+    }
+
+
+
+function buildInfoContent(site) {
+
+      var catColor = CAT_COLORS[site.category] || '#999';
+
+      var siteNum = site.id.replace('site-', '');
+
+      var imgs = '';
+
+      site.images.forEach(function(img) {
+
+        imgs +=
+
+          '<img src="' + img + '"' +
+
+          ' style="width:calc(50% - 2px);height:150px;object-fit:cover;border-radius:2px;cursor:pointer;"' +
+
+          ' onclick="showPhoto(\'' + img + '\')">';
+
+      });
+
+      return '<div style="width:300px;font-size:13px;line-height:1.6;">' +
+
+        '<div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;">' +
+
+        '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + catColor + ';"></span>' +
+
+        '<span style="font-size:11px;color:' + catColor + ';font-weight:600;">' + site.category + '</span>' +
+
+        '<span style="font-size:11px;color:#B0A89E;"> · </span>' +
+
+        '<span style="font-size:11px;color:#8C8279;">参访点 ' + siteNum + '/' + 8 + '</span>' +
+
+        '</div>' +
+
+        (imgs ? '<div style="margin-bottom:8px;display:flex;gap:4px;">' + imgs + '</div>' : '') +
+
+        '<h4 style="margin:0 0 4px;font-size:15px;color:#1A1A1A;">' + site.name + '</h4>' +
+
+        '<p style="margin:0 0 4px;color:#8C8279;font-size:12px;">' + site.address + ' | ' + site.date + '</p>' +
+
+        '<p style="margin:0 0 4px;color:#8C8279;font-size:11px;font-family:monospace;">' + site.lat + ', ' + site.lng + '</p>' +
+
+        (site.description.length > 60 ? '<p style="margin:8px 0 0;color:#3D4045;font-size:13px;">' + site.description.substring(0, 55) + '...</p><p style="margin:4px 0 0;"><a href="detail.html?id=' + site.id + '" style="font-size:12px;color:#1E5FBB;text-decoration:none;">查看完整介绍 →</a></p>' : '<p style="margin:8px 0 0;color:#3D4045;font-size:13px;">' + site.description + '</p>') +
+
+        '<a href="https://uri.amap.com/marker?position=' + site.lng + ',' + site.lat + '" target="_blank"' +
+
+        ' style="display:inline-block;margin-top:10px;padding:4px 12px;border:1px solid #1E5FBB;' +
+
+        'color:#1E5FBB;text-decoration:none;border-radius:2px;font-size:12px;">在高德地图中查看</a><span style="margin:0 4px;color:#B0A89E;">|</span><a href="' + site.baike + '" target="_blank" style="font-size:12px;color:#1E5FBB;text-decoration:none;">📖 百度百科 ↗</a></div>';
+
+    }
+
+
+
+  }
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+<script defer src="js/chart.js?v=4"></script>
+
+</head>
+
+<body>
+
+<header id="page-header">
+
+  <h1>上海参访实践记录</h1>
+
+  <p class="subtitle">2026年7月 · 武汉大学遥感信息工程学院 · 基础项目实践</p>
+
+</header>
+
+<div class="app-layout">
+
+  <div class="map-panel"><div id="map-container"></div></div>
+
+  <aside class="info-panel">
+
+    <h3>📊 参访统计</h3>
+
+    <div class="chart-section"><h4>各分类参访点数量</h4><div class="chart-box" id="chart-category"></div></div>
+
+    <div class="chart-section"><h4>参访日期时间线</h4><div class="chart-box" id="chart-timeline"></div></div>
+
+  </aside>
+
+</div>
+
+<footer id="page-footer">
+
+  <p>数据来源：实地参访采集 &nbsp;|&nbsp; 地图服务：<a href="https://lbs.amap.com/" target="_blank">高德地图 JS API 2.0</a> &nbsp;|&nbsp; 可视化：<a href="https://echarts.apache.org/" target="_blank">ECharts</a></p>
+
+  <p>武汉大学遥感信息工程学院 &copy; 2026 基础项目实践</p>
+
+</footer>
+
+</body>
+
+</html>
+
+
+
+
+
+
+
+

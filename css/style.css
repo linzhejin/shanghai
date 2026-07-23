@@ -1,0 +1,359 @@
+/* ============================================
+   个性化动态网页地图 — 参访点展示页样式
+   设计方向：田野笔记 × 地图制图
+   签名元素：经纬网格背景 + 等宽坐标 + 图例标记
+   ============================================ */
+
+/* ── 全局 ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+               -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1A1A1A;
+  background-color: #FAF8F3;
+}
+
+/* ── 页头：简洁，像地图标题栏 ── */
+#page-header {
+  background: #1A1A1A;
+  color: #FAF8F3;
+  text-align: left;
+  padding: 16px 40px 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+#page-header h1 {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "SimSun", "STSong", serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+#page-header .subtitle {
+  font-size: 0.7rem;
+  color: rgba(250,248,243,0.55);
+  font-weight: 400;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── 主体 ── */
+#page-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 24px 56px;
+}
+
+/* ── 分区 ── */
+.site-section {
+  margin-bottom: 44px;
+  position: relative;
+}
+
+/* 分区标题：图例风格 */
+.section-title {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "SimSun", "STSong", serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  padding: 0 0 12px 0;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #E5E0D8;
+  color: #1A1A1A;
+}
+
+/* 图例标记圆点 — 替代 emoji */
+.section-title::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid;
+  flex-shrink: 0;
+}
+
+.category-red::before        { background: #BE1E2D; border-color: #BE1E2D; }
+.category-innovation::before  { background: #1E5FBB; border-color: #1E5FBB; }
+.category-museum::before      { background: #B8860B; border-color: #B8860B; }
+.category-landmark::before    { background: #0F766E; border-color: #0F766E; }
+
+/* ── 表格 ── */
+.site-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.site-table thead th {
+  text-align: left;
+  padding: 10px 16px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #8C8279;
+  letter-spacing: 1.5px;
+  border-bottom: 2px solid #E5E0D8;
+}
+
+.site-table tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid #ECE7DE;
+  vertical-align: middle;
+}
+
+/* 表行：hover 像选中一条测量记录 */
+.site-row {
+  cursor: pointer;
+  transition: background 0.15s ease, padding-left 0.15s ease;
+}
+
+.site-row:hover {
+  background: rgba(0,0,0,0.02);
+}
+
+.site-row.expanded {
+  background: rgba(0,0,0,0.03);
+  border-left: 3px solid #1A1A1A;
+}
+
+/* 列 */
+.cell-name {
+  font-weight: 600;
+  min-width: 160px;
+  color: #1A1A1A;
+}
+
+.cell-address {
+  color: #5C6B7A;
+  font-size: 0.82rem;
+}
+
+.cell-date {
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.8rem;
+  color: #5C6B7A;
+  white-space: nowrap;
+}
+
+.cell-photos {
+  text-align: center;
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.82rem;
+  color: #5C6B7A;
+}
+
+.cell-action {
+  white-space: nowrap;
+  font-size: 0.82rem;
+  color: #5C6B7A;
+}
+
+/* 展开/折叠图标 → 十字准星 */
+.toggle-icon {
+  display: inline-block;
+  font-size: 0.65rem;
+  transition: transform 0.25s ease;
+  margin-right: 5px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  border: 1px solid #C5BFB5;
+  border-radius: 1px;
+  color: #8C8279;
+}
+
+.site-row.expanded .toggle-icon {
+  transform: rotate(45deg);
+}
+
+/* ── 卡片容器 ── */
+.card-container {
+  display: none;
+  background: #F5F1EB;
+  border-top: 1px solid #E5E0D8;
+  border-bottom: 1px solid #E5E0D8;
+}
+
+.card-container.visible {
+  display: block;
+}
+
+/* ── 卡片内容 ── */
+.site-card {
+  padding: 28px 24px;
+  border-bottom: 1px solid #ECE7DE;
+  position: relative;
+}
+
+.site-card:last-child {
+  border-bottom: none;
+}
+
+/* 卡片坐标标注 — 地图元素 */
+.site-card::before {
+  content: attr(data-coords);
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 0.65rem;
+  color: #B0A89E;
+  letter-spacing: 0.5px;
+}
+
+.site-card .card-header {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.site-card .card-photo {
+  width: 220px;
+  height: 165px;
+  object-fit: cover;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  border: 1px solid #E5E0D8;
+}
+
+.site-card .card-photo:hover {
+  opacity: 0.85;
+}
+
+.site-card .card-info h4 {
+  font-family: "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #1A1A1A;
+}
+
+.site-card .card-info .meta {
+  font-size: 0.8rem;
+  color: #5C6B7A;
+  margin-bottom: 3px;
+}
+
+.site-card .card-desc {
+  font-size: 0.9rem;
+  color: #3D4045;
+  line-height: 1.85;
+  margin-top: 8px;
+  max-width: 720px;
+}
+
+.site-card .card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 0.82rem;
+  color: #1E5FBB;
+  text-decoration: none;
+  padding: 6px 14px;
+  border: 1px solid #1E5FBB;
+  border-radius: 2px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.site-card .card-link:hover {
+  background: #1E5FBB;
+  color: #FAF8F3;
+  text-decoration: none;
+}
+
+/* ── 页脚：像地图比例尺 ── */
+#page-footer {
+  text-align: left;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 24px 36px;
+  font-size: 0.75rem;
+  color: #B0A89E;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#page-footer a {
+  color: #5C6B7A;
+  text-decoration: none;
+  border-bottom: 1px dotted #C5BFB5;
+}
+
+#page-footer a:hover {
+  color: #1A1A1A;
+  border-bottom-color: #1A1A1A;
+}
+
+/* ── 响应式 ── */
+@media (max-width: 768px) {
+  #page-header {
+    padding: 28px 20px 24px;
+  }
+
+  #page-header h1 {
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+  }
+
+  #page-main {
+    padding: 20px 12px 40px;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+  }
+
+  .site-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .site-table th,
+  .site-table td {
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .site-card .card-header {
+    flex-direction: column;
+  }
+
+  .site-card .card-photo {
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+  }
+
+  .site-card::before {
+    position: static;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  #page-footer {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px 16px;
+  }
+}
